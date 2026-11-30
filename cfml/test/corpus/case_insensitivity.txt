@@ -330,7 +330,7 @@ cffunction attribute values that look like keywords
       (quoted_cf_attribute_value
         (attribute_value)))
     (cf_return_tag
-      (object_pattern)
+      (object)
       (cf_selfclose_void_tag_end)))
   (cf_function_tag
     (cf_attribute

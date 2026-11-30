@@ -48,7 +48,7 @@ test('cfml: a closure that ends a struct literal ends at its }', () => {
 
   assert.deepStrictEqual(textOf(cfml, source, 'statement_block'), ['{ return 1; }']);
   assert.deepStrictEqual(
-    textOf(cfml, source, 'object_assignment_pattern'),
+    textOf(cfml, source, 'cf_pair'),
     ['a = function(){ return 1; }'],
   );
 });

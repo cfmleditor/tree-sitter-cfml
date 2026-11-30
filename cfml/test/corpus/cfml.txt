@@ -1915,13 +1915,13 @@ cfloop with integers without quotes
   (cf_set_tag
     (assignment_expression
       (identifier)
-      (object_pattern
-        (object_assignment_pattern
-          (shorthand_property_identifier_pattern)
+      (object
+        (cf_pair
+          (property_identifier)
           (string
             (string_fragment)))
-        (object_assignment_pattern
-          (shorthand_property_identifier_pattern)
+        (cf_pair
+          (property_identifier)
           (string
             (string_fragment)))))
     (cf_selfclose_void_tag_end))
@@ -3657,7 +3657,7 @@ a dotted key in a struct literal (#136)
   (cf_set_tag
     (assignment_expression
       (identifier)
-      (object_pattern
+      (object
         (cf_pair
           (path
             (identifier)

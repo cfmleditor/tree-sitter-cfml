@@ -41,8 +41,6 @@
 
 (shorthand_property_identifier) @property
 
-(shorthand_property_identifier_pattern) @property
-
 (private_property_identifier) @property
 
 ; Function and method definitions
