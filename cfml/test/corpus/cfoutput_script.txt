@@ -31,3 +31,55 @@ script element without cfoutput treats hash as raw text
     (script_text)
     (end_tag
       (tag_name))))
+
+===================================
+script element without cfoutput keeps many hashes across lines as raw text
+===================================
+<script>
+	// a #comment# holding hashes, and another #
+	$form.find('#types').val('');
+	$form.on('click', '#btn-a,#btn-b', function(e){});
+	var $row = $('<a href="#" class="x"></a>');
+	var $panel = $form.find('#' + which + '-picker');
+	/* #a #b #c */
+</script>
+<p>after</p>
+
+---
+
+(program
+  (script_element
+    (start_tag
+      (tag_name))
+    (script_text)
+    (end_tag
+      (tag_name)))
+  (element
+    (start_tag
+      (tag_name))
+    (html_text)
+    (end_tag
+      (tag_name))))
+
+===================================
+script element inside cfoutput still reads a hash expression beside an escaped hash
+===================================
+<cfoutput><script>
+	$('##types').val('#val#');
+</script></cfoutput>
+
+---
+
+(program
+  (cf_output_tag
+    (script_element
+      (start_tag
+        (tag_name))
+      (script_text)
+      (hash_empty)
+      (script_text)
+      (hash_expression
+        (identifier))
+      (script_text)
+      (end_tag
+        (tag_name)))))

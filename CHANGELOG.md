@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### cfml & cfquery
+- **A NUL byte in a `<script>` or `<style>` element is text.** `scan_raw_text` looped `while (lexer->lookahead)`, and a NUL byte reads as a lookahead of 0 just as EOF does, so the text token ended at the NUL and the element could not be closed. One `'\0'` in a JavaScript string (a separator in `a + '\0' + b`) turned everything from `<script>` to the end of the file into a single ERROR. The loop now runs `while (!lexer->eof(lexer))`, which agrees with the old test at real EOF. `#` handling is unchanged: outside `<cfoutput>` it is still text, and inside it a `#x#` after the NUL is still a `hash_expression`. NUL bytes elsewhere still fail; see `LIMITATIONS.md`.
+
+  Scanner-only, so `STATE_COUNT` is unchanged. `npm run scan` skips any file holding a NUL byte as binary, so it cannot see the fix; its output over the corpus (14,974 files) is identical, and `treediff` reports no tree-shape change. In a large private CFML corpus (10,452 files), scanned through a downstream consumer that does not skip such files, one file is fixed and none break. The tests are in `bindings/node/nul_byte_test.js` rather than a corpus file, as a literal NUL makes git treat a file as binary; two cases pinning `#` in a `<script>` with and without `<cfoutput>` are added to `cfml/test/corpus/cfoutput_script.txt`.
+
 ## [0.26.45]
 
 ### cfscript

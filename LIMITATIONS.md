@@ -158,6 +158,10 @@ with bare reserved words.
 
 `<#expr#>` dynamic tag names are parsed and the hash expression is evaluated, but the scanner consumes the expression content for tag matching purposes. Open/close matching works positionally (any dynamic open matches any dynamic close).
 
+### NUL bytes outside `<script>` and `<style>`
+
+A NUL byte (`\0`) in the text of a `<script>` or `<style>` element is text. Anywhere else it is still an error: the scanners' other loops stop on a lookahead of 0, which is what both EOF and a NUL byte read as. In HTML text or an attribute value the error covers the byte and its neighbours. In a `<cfscript>` body, a `<cfquery>` body or a CFML comment it ends the block's text, so the error runs to the block's close. NUL bytes are rare in CFML source; the case that was found in real code, a `'\0'` separator in a JavaScript string, is the one fixed. The tests are in `bindings/node/nul_byte_test.js`, since a literal NUL in a corpus file makes git treat it as binary.
+
 ## cfquery
 
 ### `queryExecute` with non-string first argument

@@ -1553,7 +1553,11 @@ static bool scan_raw_text(Scanner *scanner, TSLexer *lexer, bool is_cfquery_cont
 
     bool has_content = false;
     unsigned delimiter_index = 0;
-    while (lexer->lookahead) {
+    // `eof()`, not `lookahead`: a NUL byte is a lookahead of 0 too, and ending
+    // the text there left the rest of the element unscannable, so one `'\0'` in
+    // a JavaScript string turned the whole `<script>` into an ERROR. The engine
+    // passes the byte through as text; so does this. At real EOF both agree.
+    while (!lexer->eof(lexer)) {
         // CFML boundary checks (only when not mid-delimiter match)
         if (stop_at_cfml && delimiter_index == 0) {
             if (lexer->lookahead == '#' && scanner_in_hash_eval_context(scanner, is_cfquery_context)) {
