@@ -54,7 +54,7 @@
         },
         {
           "type": "PATTERN",
-          "value": "[^>]+"
+          "value": "([^>\\x00]+|\\x00)+"
         },
         {
           "type": "ALIAS",
@@ -120,7 +120,7 @@
                     "value": -1,
                     "content": {
                       "type": "PATTERN",
-                      "value": "[^\\]#<]+"
+                      "value": "([^\\]#<\\x00]+|\\x00)+"
                     }
                   }
                 },
@@ -803,7 +803,7 @@
                         "value": 1,
                         "content": {
                           "type": "PATTERN",
-                          "value": "[^'<\\s\\n\\r\\t#]+"
+                          "value": "([^'<\\s\\n\\r\\t#\\x00]+|\\x00)+"
                         }
                       }
                     },
@@ -864,7 +864,7 @@
                         "value": 1,
                         "content": {
                           "type": "PATTERN",
-                          "value": "[^\"<\\s\\n\\r\\t#]+"
+                          "value": "([^\"<\\s\\n\\r\\t#\\x00]+|\\x00)+"
                         }
                       }
                     },
@@ -982,7 +982,7 @@
           "value": 4,
           "content": {
             "type": "PATTERN",
-            "value": "[^\"<>'=\\s\\n\\r\\t#]+"
+            "value": "([^\"<>'=\\s\\n\\r\\t#\\x00]+|\\x00)+"
           }
         }
       ]
@@ -1120,7 +1120,7 @@
           "type": "ALIAS",
           "content": {
             "type": "PATTERN",
-            "value": "[^'\"\\s\\n\\r\\t#:;<>{}]+"
+            "value": "([^'\"\\s\\n\\r\\t#:;<>{}\\x00]+|\\x00)+"
           },
           "named": true,
           "value": "attribute_value"
@@ -2094,7 +2094,7 @@
                     "type": "ALIAS",
                     "content": {
                       "type": "PATTERN",
-                      "value": "[^'#]+"
+                      "value": "([^'#\\x00]+|\\x00)+"
                     },
                     "named": true,
                     "value": "attribute_value"
@@ -2132,7 +2132,7 @@
                     "type": "ALIAS",
                     "content": {
                       "type": "PATTERN",
-                      "value": "[^\"#]+"
+                      "value": "([^\"#\\x00]+|\\x00)+"
                     },
                     "named": true,
                     "value": "attribute_value"
@@ -8067,7 +8067,7 @@
         "value": 1,
         "content": {
           "type": "PATTERN",
-          "value": "[^\"#]+"
+          "value": "([^\"#\\x00]+|\\x00)+"
         }
       }
     },
@@ -8078,7 +8078,7 @@
         "value": 1,
         "content": {
           "type": "PATTERN",
-          "value": "[^'#]+"
+          "value": "([^'#\\x00]+|\\x00)+"
         }
       }
     },
@@ -8094,7 +8094,7 @@
             },
             {
               "type": "PATTERN",
-              "value": "[^\\r\\n\\u2028\\u2029]*"
+              "value": "([^\\r\\n\\u2028\\u2029\\x00]+|\\x00)*"
             }
           ]
         },
@@ -8107,7 +8107,7 @@
             },
             {
               "type": "PATTERN",
-              "value": "[^*]*\\*+([^/*][^*]*\\*+)*"
+              "value": "([^*\\x00]+|\\x00)*\\*+(([^/*\\x00]([^*\\x00]+|\\x00)*|\\x00([^*\\x00]+|\\x00)*)\\*+)*"
             },
             {
               "type": "STRING",
@@ -8215,7 +8215,7 @@
                         },
                         {
                           "type": "PATTERN",
-                          "value": "[^\\]\\n\\\\]"
+                          "value": "([^\\]\\n\\\\\\x00]+|\\x00)+"
                         }
                       ]
                     }
@@ -8241,7 +8241,7 @@
               },
               {
                 "type": "PATTERN",
-                "value": "[^/\\\\\\[\\n]"
+                "value": "([^/\\\\\\[\\n\\x00]+|\\x00)+"
               }
             ]
           }

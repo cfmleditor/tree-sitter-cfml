@@ -66,11 +66,19 @@ static inline int32_t cf_tolower(int32_t c) {
     return c;
 }
 
+// End of input reads as a lookahead of 0, and so does a NUL byte, which is
+// ordinary content. Loops test `eof()` for the first; a switch that names
+// `case 0` for end of input switches on this, which turns a NUL byte that is
+// not the end into -1, a character no case names.
+static inline int32_t lookahead_or_eof(TSLexer *lexer) {
+    return lexer->lookahead == 0 && !lexer->eof(lexer) ? -1 : lexer->lookahead;
+}
+
 static bool scan_template_chars(TSLexer *lexer) {
     lexer->result_symbol = TEMPLATE_CHARS;
     for (bool has_content = false;; has_content = true) {
         lexer->mark_end(lexer);
-        switch (lexer->lookahead) {
+        switch (lookahead_or_eof(lexer)) {
             case '`':
                 return has_content;
             case '\0':
@@ -111,14 +119,14 @@ static WhitespaceResult scan_whitespace_and_comments(TSLexer *lexer, bool *scann
 
             if (lexer->lookahead == '/') {
                 skip(lexer);
-                while (lexer->lookahead != 0 && lexer->lookahead != '\n' && lexer->lookahead != 0x2028 &&
+                while (!lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != 0x2028 &&
                        lexer->lookahead != 0x2029) {
                     skip(lexer);
                 }
                 *scanned_comment = true;
             } else if (lexer->lookahead == '*') {
                 skip(lexer);
-                while (lexer->lookahead != 0) {
+                while (!lexer->eof(lexer)) {
                     if (lexer->lookahead == '*') {
                         skip(lexer);
                         if (lexer->lookahead == '/') {
@@ -206,7 +214,7 @@ static bool scan_automatic_semicolon(TSLexer *lexer, bool comment_condition, boo
     lexer->mark_end(lexer);
 
     for (;;) {
-        if (lexer->lookahead == 0) {
+        if (lexer->eof(lexer)) {
             return true;
         }
 
@@ -377,7 +385,7 @@ static bool scan_html_comment(TSLexer *lexer) {
         return false;
     }
 
-    while (lexer->lookahead != 0 && lexer->lookahead != '\n' && lexer->lookahead != 0x2028 &&
+    while (!lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != 0x2028 &&
            lexer->lookahead != 0x2029) {
         advance(lexer);
     }
@@ -398,7 +406,7 @@ static bool scan_jsx_text(TSLexer *lexer) {
     // immediately follows a newline.
     bool at_newline = false;
 
-    while (lexer->lookahead != 0 && lexer->lookahead != '<' && lexer->lookahead != '>' && lexer->lookahead != '{' &&
+    while (!lexer->eof(lexer) && lexer->lookahead != '<' && lexer->lookahead != '>' && lexer->lookahead != '{' &&
            lexer->lookahead != '}' && lexer->lookahead != '&') {
         bool is_wspace = cf_isspace(lexer->lookahead);
         if (lexer->lookahead == '\n') {
@@ -454,7 +462,7 @@ static bool scan_query_text(TSLexer *lexer, int32_t quote, enum TokenType symbol
         // Everything consumed so far is SQL; what follows is only lookahead
         // until the loop comes round again.
         lexer->mark_end(lexer);
-        if (lexer->lookahead == 0) break;
+        if (lexer->eof(lexer)) break;
         if (lexer->lookahead == quote) {
             advance(lexer);
             if (lexer->lookahead != quote) break;
@@ -466,7 +474,7 @@ static bool scan_query_text(TSLexer *lexer, int32_t quote, enum TokenType symbol
         if (lexer->lookahead == '#') {
             advance(lexer);
             if (lexer->lookahead != '#') {
-                while (lexer->lookahead != 0 && lexer->lookahead != '#') advance(lexer);
+                while (!lexer->eof(lexer) && lexer->lookahead != '#') advance(lexer);
             }
             if (lexer->lookahead == '#') advance(lexer);
             saw_text = true;
@@ -492,7 +500,7 @@ static bool scan_query_text(TSLexer *lexer, int32_t quote, enum TokenType symbol
 static bool scan_cfml_template_content(TSLexer *lexer) {
     lexer->result_symbol = CFML_TEMPLATE_CONTENT;
     bool has_content = false;
-    while (lexer->lookahead != 0) {
+    while (!lexer->eof(lexer)) {
         if (lexer->lookahead == '`') {
             lexer->mark_end(lexer);
             advance(lexer);
@@ -525,7 +533,7 @@ static bool scan_cfml_comment(TSLexer *lexer) {
     }
 
     unsigned depth = 1;
-    while (lexer->lookahead) {
+    while (!lexer->eof(lexer)) {
         if (lexer->lookahead == '<') {
             advance(lexer);
             if (lexer->lookahead != '!') continue;
@@ -635,10 +643,10 @@ static bool scan_java_block_open_tail(TSLexer *lexer) {
         if (lexer->lookahead != '/') break;
         advance(lexer);
         if (lexer->lookahead == '/') {
-            while (lexer->lookahead != 0 && lexer->lookahead != '\n') advance(lexer);
+            while (!lexer->eof(lexer) && lexer->lookahead != '\n') advance(lexer);
         } else if (lexer->lookahead == '*') {
             advance(lexer);
-            while (lexer->lookahead != 0) {
+            while (!lexer->eof(lexer)) {
                 if (lexer->lookahead == '*') {
                     advance(lexer);
                     if (lexer->lookahead == '/') { advance(lexer); break; }
@@ -693,7 +701,7 @@ static bool scan_java_class_content(TSLexer *lexer) {
     bool any = false;
 
     for (;;) {
-        if (lexer->lookahead == 0) {
+        if (lexer->eof(lexer)) {
             // Unterminated block. End the content at EOF rather than returning
             // false, which would strand everything consumed so far.
             lexer->mark_end(lexer);
@@ -705,10 +713,10 @@ static bool scan_java_class_content(TSLexer *lexer) {
             int32_t quote = lexer->lookahead;
             advance(lexer);
             any = true;
-            while (lexer->lookahead != 0 && lexer->lookahead != quote) {
+            while (!lexer->eof(lexer) && lexer->lookahead != quote) {
                 if (lexer->lookahead == '\\') {
                     advance(lexer);
-                    if (lexer->lookahead == 0) break;
+                    if (lexer->eof(lexer)) break;
                 }
                 advance(lexer);
             }
@@ -720,10 +728,10 @@ static bool scan_java_class_content(TSLexer *lexer) {
             advance(lexer);
             any = true;
             if (lexer->lookahead == '/') {
-                while (lexer->lookahead != 0 && lexer->lookahead != '\n') advance(lexer);
+                while (!lexer->eof(lexer) && lexer->lookahead != '\n') advance(lexer);
             } else if (lexer->lookahead == '*') {
                 advance(lexer);
-                while (lexer->lookahead != 0) {
+                while (!lexer->eof(lexer)) {
                     if (lexer->lookahead == '*') {
                         advance(lexer);
                         if (lexer->lookahead == '/') { advance(lexer); break; }
@@ -822,7 +830,7 @@ static bool scan_empty_arrow_body(TSLexer *lexer) {
 
     while (cf_isspace(lexer->lookahead)) skip(lexer);
 
-    switch (lexer->lookahead) {
+    switch (lookahead_or_eof(lexer)) {
         case 0:
         case ';':
         case ')':
@@ -1066,7 +1074,7 @@ bool tree_sitter_cfscript_external_scanner_scan(void *payload, TSLexer *lexer, c
     if (valid_symbols[AUTOMATIC_SEMICOLON] && valid_symbols[TAG_LINEFEED]) {
         lexer->mark_end(lexer);
         while (cf_isspace(lexer->lookahead)) skip(lexer);
-        if (lexer->lookahead == '}' || lexer->lookahead == 0) {
+        if (lexer->lookahead == '}' || lexer->eof(lexer)) {
             lexer->result_symbol = AUTOMATIC_SEMICOLON;
             return true;
         }

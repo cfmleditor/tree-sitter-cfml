@@ -158,9 +158,19 @@ with bare reserved words.
 
 `<#expr#>` dynamic tag names are parsed and the hash expression is evaluated, but the scanner consumes the expression content for tag matching purposes. Open/close matching works positionally (any dynamic open matches any dynamic close).
 
-### NUL bytes outside `<script>` and `<style>`
+### NUL bytes
 
-A NUL byte (`\0`) in the text of a `<script>` or `<style>` element is text. Anywhere else it is still an error: the scanners' other loops stop on a lookahead of 0, which is what both EOF and a NUL byte read as. In HTML text or an attribute value the error covers the byte and its neighbours. In a `<cfscript>` body, a `<cfquery>` body or a CFML comment it ends the block's text, so the error runs to the block's close. NUL bytes are rare in CFML source; the case that was found in real code, a `'\0'` separator in a JavaScript string, is the one fixed. The tests are in `bindings/node/nul_byte_test.js`, since a literal NUL in a corpus file makes git treat it as binary.
+A NUL byte (`\0`) is content wherever CFML or HTML content is: HTML text, `<script>` and `<style>` text, quoted and unquoted attribute values, CFML and HTML comments, `<cfscript>` and `<cfquery>` bodies, strings in all three grammars, `//` and `/* */` comments, SQL quoted values and comments, CDATA, a `<!DOCTYPE>`, and a cfscript regex literal. A file parses the same with a NUL there as with any other control character, `\x01` say. Two things used to stop at the byte, both because end of input and a NUL byte read as the same lookahead of 0:
+
+- the external scanners' loops, which tested `lexer->lookahead` for end of input. They test `lexer->eof(lexer)` now, and a `switch` with a `case 0` for end of input switches on `lookahead_or_eof()`, which hands it a NUL that is not the end as a character no case names.
+- the lexer tree-sitter generates, which renders a negated or wide character class as `lookahead != 0 && …`, its end-of-input guard, so the class never matches a NUL even when it lists `\x00`. The grammars write those classes with `anyBut()` (in both `common/define-grammar.js` and `cfscript/grammar.js`), which puts NUL on a transition of its own; its comment explains why it has the shape it has.
+
+Where a NUL is still an error, it is one exactly as `\x01` is: in an identifier, a number or an operator, or between tokens in code. Two places a NUL is content in principle are left out on purpose:
+
+- **An HTML attribute name** (`<p a\0b="1">`). Writing `attribute_name` with `anyBut()` left every NUL-free file that already parsed unchanged, but it changed how the generated lexer read text in error recovery: a 3 KB Lucee admin file that fails to parse went from 0.3 s to not finishing, and the fuzzer hung on an edited corpus case. Any new use of `anyBut()` needs the same check, against files that fail as well as files that parse (`treediff` compares only the second kind).
+- **A backslash followed by a NUL in a regex literal**, whose escape is `/./`, and **bare SQL text** in cfquery, whose NUL parses but splits the run into two `text` nodes. Neither has turned up in real code.
+
+The tests are in `bindings/node/nul_byte_test.js`, since a literal NUL in a corpus file makes git treat it as binary. `npm run scan` skips any file that holds a NUL byte, so it cannot see any of this.
 
 ## cfquery
 

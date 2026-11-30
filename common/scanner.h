@@ -172,6 +172,14 @@ static inline int32_t cf_tolower(int32_t c) {
     return c;
 }
 
+// End of input reads as a lookahead of 0, and so does a NUL byte, which is
+// ordinary content. Loops test `eof()` for the first; a switch that names
+// `case 0` for end of input switches on this, which turns a NUL byte that is
+// not the end into -1, a character no case names.
+static inline int32_t lookahead_or_eof(TSLexer *lexer) {
+    return lexer->lookahead == 0 && !lexer->eof(lexer) ? -1 : lexer->lookahead;
+}
+
 static inline bool tag_has_name(TagType type, bool is_cfquery_context) {
     return type == CUSTOM || type == CFML || type == CF_VOID || type == CF_SET ||
            type == CF_XML || type == CF_SCRIPT || type == CF_SAVECONTENT ||
@@ -608,7 +616,7 @@ static bool scan_erroneous_dynamic_end_tag_name(TSLexer *lexer) {
         advance(lexer);
         // `##` is a literal hash, not an expression.
         if (lexer->lookahead == '#') break;
-        while (lexer->lookahead != '#' && lexer->lookahead != 0 && lexer->lookahead != '\n' &&
+        while (lexer->lookahead != '#' && !lexer->eof(lexer) && lexer->lookahead != '\n' &&
                lexer->lookahead != '\r' && lexer->lookahead != '<' && lexer->lookahead != '>') {
             advance(lexer);
         }
@@ -656,7 +664,7 @@ static bool scan_comment(TSLexer *lexer, bool is_cfquery_context, bool html_comm
     // These don't nest — just scan until -->
     if (lexer->lookahead == '[' || lexer->lookahead == '<') {
         unsigned close_dashes = 0;
-        while (lexer->lookahead) {
+        while (!lexer->eof(lexer)) {
             if (lexer->lookahead == '-') {
                 close_dashes++;
             } else if (lexer->lookahead == '>' && close_dashes >= 2) {
@@ -682,7 +690,7 @@ static bool scan_comment(TSLexer *lexer, bool is_cfquery_context, bool html_comm
     // unclosed to the end of the file, and counting only its `-->` closed it early.
     const unsigned nest_dashes = lexer->lookahead == '-' ? 3 : 2;
 
-    while (lexer->lookahead) {
+    while (!lexer->eof(lexer)) {
         switch (lexer->lookahead) {
             case '-':
                 ++dashes;
@@ -742,13 +750,13 @@ static WhitespaceResult scan_whitespace_and_comments(TSLexer *lexer, bool *scann
 
             if (lexer->lookahead == '/') {
                 skip(lexer);
-                while (lexer->lookahead != 0 && lexer->lookahead != '\n' && lexer->lookahead != 0x2028 && lexer->lookahead != 0x2029) {
+                while (!lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != 0x2028 && lexer->lookahead != 0x2029) {
                     skip(lexer);
                 }
                 *scanned_comment = true;
             } else if (lexer->lookahead == '*') {
                 skip(lexer);
-                while (lexer->lookahead != 0) {
+                while (!lexer->eof(lexer)) {
                     if (lexer->lookahead == '*') {
                         skip(lexer);
                         if (lexer->lookahead == '/') {
@@ -783,7 +791,7 @@ static WhitespaceResult scan_whitespace_and_comments(TSLexer *lexer, bool *scann
 // comment rather than spinning.
 static void skip_cfml_comment_body(TSLexer *lexer) {
     unsigned depth = 1;
-    while (lexer->lookahead) {
+    while (!lexer->eof(lexer)) {
         if (lexer->lookahead == '<') {
             advance(lexer);
             if (lexer->lookahead != '!') continue;
@@ -858,7 +866,7 @@ static bool scan_html_text(Scanner *scanner, TSLexer *lexer, bool is_cfquery_con
     if (in_script_style && !lt_consumed) {
         // Inside script/style: consume until #, <cf, </cf, or </script|</style
         lexer->mark_end(lexer);
-        while (lexer->lookahead != 0 && lexer->lookahead != '#') {
+        while (!lexer->eof(lexer) && lexer->lookahead != '#') {
             if (lexer->lookahead == '<') {
                 // Peek for <cf or </cf or </script|</style
                 advance(lexer);
@@ -944,7 +952,7 @@ static bool scan_html_text(Scanner *scanner, TSLexer *lexer, bool is_cfquery_con
         saw_any = true;
     }
 
-    while (lexer->lookahead != 0 && lexer->lookahead != '{' &&
+    while (!lexer->eof(lexer) && lexer->lookahead != '{' &&
            lexer->lookahead != '}' && lexer->lookahead != '#') {
         if (lexer->lookahead == '<') {
             // Peeking past `<` consumes it, and this scanner cannot rewind: if
@@ -961,7 +969,7 @@ static bool scan_html_text(Scanner *scanner, TSLexer *lexer, bool is_cfquery_con
             // apply. mark_end first: on a real tag the token has to end here.
             lexer->mark_end(lexer);
             advance(lexer);
-            if (lexer->lookahead == 0 || cf_isalpha(lexer->lookahead) || lexer->lookahead == '/' ||
+            if (lexer->eof(lexer) || cf_isalpha(lexer->lookahead) || lexer->lookahead == '/' ||
                 lexer->lookahead == '!' || lexer->lookahead == '?' || lexer->lookahead == '#') {
                 break;
             }
@@ -1056,14 +1064,14 @@ static bool scan_script_comment(TSLexer *lexer, bool is_cfquery_context) {
 
         if (lexer->lookahead == '/') {
             skip(lexer);
-            while (lexer->lookahead != 0 && lexer->lookahead != '\n' && lexer->lookahead != 0x2028 &&
+            while (!lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != 0x2028 &&
                     lexer->lookahead != 0x2029) {
                 skip(lexer);
             }
             //*scanned_comment = true;
         } else if (lexer->lookahead == '*') {
             skip(lexer);
-            while (lexer->lookahead != 0) {
+            while (!lexer->eof(lexer)) {
                 if (lexer->lookahead == '*') {
                     skip(lexer);
                     if (lexer->lookahead == '/') {
@@ -1106,7 +1114,7 @@ static bool scan_cfquery_content(Scanner *scanner, TSLexer *lexer, bool is_cfque
     size_t delimiter_index = 0;
     size_t end_delim_len = 4 + tag_len;
 
-    while (lexer->lookahead) {
+    while (!lexer->eof(lexer)) {
         if (cf_toupper(lexer->lookahead) == end_delimiter[delimiter_index]) {
             delimiter_index++;
             if (delimiter_index == end_delim_len) {
@@ -1156,7 +1164,7 @@ static bool scan_cfxml_content(Scanner *scanner, TSLexer *lexer, bool is_cfquery
     size_t delimiter_index = 0;
     size_t end_delim_len = 4 + tag_len;
 
-    while (lexer->lookahead) {
+    while (!lexer->eof(lexer)) {
         if (cf_toupper(lexer->lookahead) == end_delimiter[delimiter_index]) {
             delimiter_index++;
             if (delimiter_index == end_delim_len) {
@@ -1239,7 +1247,7 @@ static bool scan_cfscript_content(Scanner *scanner, TSLexer *lexer, bool is_cfqu
     int32_t context[CF_SCRIPT_CONTEXT_DEPTH];
     unsigned depth = 0;
 
-    while (lexer->lookahead) {
+    while (!lexer->eof(lexer)) {
         if (depth > 0 && context[depth - 1] != 0) {
             int32_t quote = context[depth - 1];
             if (lexer->lookahead == quote) {
@@ -1297,7 +1305,7 @@ static bool scan_cfscript_content(Scanner *scanner, TSLexer *lexer, bool is_cfqu
                 // CR-only files (cbi18n's `i18n.cfc`, and RustCFML has a test
                 // fixture named after the problem), and stopping only at `\n`
                 // made a single `//` comment swallow the whole file.
-                while (lexer->lookahead && lexer->lookahead != '\n' && lexer->lookahead != '\r' &&
+                while (!lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != '\r' &&
                        lexer->lookahead != 0x2028 && lexer->lookahead != 0x2029) {
                     advance(lexer);
                     lexer->mark_end(lexer);
@@ -1305,7 +1313,7 @@ static bool scan_cfscript_content(Scanner *scanner, TSLexer *lexer, bool is_cfqu
             } else if (lexer->lookahead == '*') {
                 advance(lexer);
                 lexer->mark_end(lexer);
-                while (lexer->lookahead) {
+                while (!lexer->eof(lexer)) {
                     if (lexer->lookahead == '*') {
                         advance(lexer);
                         lexer->mark_end(lexer);
@@ -1465,7 +1473,7 @@ static bool scan_cfsavecontent_content(Scanner *scanner, TSLexer *lexer, bool is
 
     bool has_content = false;
 
-    while (lexer->lookahead) {
+    while (!lexer->eof(lexer)) {
         if (lexer->lookahead == '<') {
             lexer->mark_end(lexer);
             advance(lexer);
@@ -2025,8 +2033,8 @@ static bool peek_output_attribute_is_true(TSLexer *lexer) {
                 } else if (in_hash && (c == '"' || c == '\'')) {
                     // A string inside `#...#` may hold the attribute's own quote.
                     advance(lexer);
-                    while (lexer->lookahead && lexer->lookahead != c) advance(lexer);
-                    if (!lexer->lookahead) return false;
+                    while (!lexer->eof(lexer) && lexer->lookahead != c) advance(lexer);
+                    if (lexer->eof(lexer)) return false;
                 }
             } else if (cf_isspace(c) || c == '>' || (c == '/' && !in_hash)) {
                 break;
@@ -2104,7 +2112,7 @@ static void record_import_prefix(Scanner *scanner, const char *prefix, unsigned 
 // A `#…#` prefix is dynamic and is not recorded.
 static void capture_import_prefix(Scanner *scanner, TSLexer *lexer, bool is_cfquery_context) {
     unsigned budget = 1024;
-    while (budget > 0 && lexer->lookahead != 0) {
+    while (budget > 0 && !lexer->eof(lexer)) {
         while (budget > 0 && cf_isspace(lexer->lookahead)) { advance(lexer); budget--; }
 
         char name[8];
@@ -2135,7 +2143,7 @@ static void capture_import_prefix(Scanner *scanner, TSLexer *lexer, bool is_cfqu
         char value[IMPORT_PREFIX_MAX_LEN];
         unsigned value_len = 0;
         bool value_ok = true;
-        while (budget > 0 && lexer->lookahead != 0) {
+        while (budget > 0 && !lexer->eof(lexer)) {
             int32_t c = lexer->lookahead;
             if (quote ? c == quote : (cf_isspace(c) || c == '>' || c == '/')) break;
             if (c == '<' && !quote) return;
@@ -2532,7 +2540,7 @@ static bool scan_automatic_semicolon(TSLexer *lexer, bool comment_condition, boo
     }
 
     for (;;) {
-        if (lexer->lookahead == 0) {
+        if (lexer->eof(lexer)) {
             return true;
         }
 
@@ -2693,10 +2701,10 @@ static bool scan_cf_component_content(TSLexer *lexer, bool is_cfquery_context) {
             advance(lexer);
             if (lexer->lookahead == '/') {
                 advance(lexer);
-                while (lexer->lookahead != 0 && lexer->lookahead != '\n') advance(lexer);
+                while (!lexer->eof(lexer) && lexer->lookahead != '\n') advance(lexer);
             } else if (lexer->lookahead == '*') {
                 advance(lexer);
-                while (lexer->lookahead != 0) {
+                while (!lexer->eof(lexer)) {
                     if (lexer->lookahead == '*') { advance(lexer); if (lexer->lookahead == '/') { advance(lexer); break; } }
                     else advance(lexer);
                 }
@@ -2750,7 +2758,7 @@ static bool scan_cf_component_content(TSLexer *lexer, bool is_cfquery_context) {
     }
 
     // Consume the rest of the file
-    while (lexer->lookahead != 0) advance(lexer);
+    while (!lexer->eof(lexer)) advance(lexer);
     lexer->mark_end(lexer);
     lexer->result_symbol = CF_COMPONENT_CONTENT;
     return true;
@@ -2795,7 +2803,7 @@ static bool external_scanner_scan(Scanner *scanner, TSLexer *lexer, const bool *
     // ternary), and `}` and end of input (which the semicolon branch accepts
     // without a newline) go the way they always have.
     if (semicolon_valid && crossed_newline) {
-        switch (lexer->lookahead) {
+        switch (lookahead_or_eof(lexer)) {
             case '<':
             case '/':
             case '>':
@@ -2862,7 +2870,7 @@ static bool external_scanner_scan(Scanner *scanner, TSLexer *lexer, const bool *
     const bool recovering = VS(valid_symbols, AUTOMATIC_SEMICOLON, count) && VS(valid_symbols, HTML_TEXT, count);
 
     if (recovering) {
-        if (lexer->lookahead != '<' && lexer->lookahead != 0) {
+        if (lexer->lookahead != '<' && !lexer->eof(lexer)) {
             return false;
         }
     } else {
@@ -2897,7 +2905,7 @@ static bool external_scanner_scan(Scanner *scanner, TSLexer *lexer, const bool *
         }
     }
 
-    switch (lexer->lookahead) {
+    switch (lookahead_or_eof(lexer)) {
         case ';':
             return false;
         break;
@@ -2937,7 +2945,7 @@ static bool external_scanner_scan(Scanner *scanner, TSLexer *lexer, const bool *
             // whitespace-only `html_text` in front of every indented tag — and
             // that is what made the same `<` text mid-line and a tag at the
             // start of a line.
-            if (VS(valid_symbols, HTML_TEXT, count) && lexer->lookahead != 0 &&
+            if (VS(valid_symbols, HTML_TEXT, count) && !lexer->eof(lexer) &&
                 !cf_isalpha(lexer->lookahead) && lexer->lookahead != '/' &&
                 lexer->lookahead != '!' && lexer->lookahead != '?' &&
                 lexer->lookahead != '#' &&

@@ -23,6 +23,50 @@ function commaSep(rule) {
   return optional(commaSep1(rule));
 }
 
+/**
+ * `[^chars]+` (or with `*`), except that it also matches a NUL byte.
+ *
+ * tree-sitter's generated lexer reads end of input as a lookahead of 0, and so
+ * is a NUL byte. It renders a negated or wide character class as `lookahead !=
+ * 0 && …`, using the 0 as its end-of-input guard, so the class never matches a
+ * NUL even when it lists `\x00` explicitly: `/[^"#]+/` stopped at the byte, and
+ * the string around it was an error. A transition on NUL alone is rendered
+ * `(!eof && lookahead == 0)`, which does match it, and NUL gets a transition of
+ * its own when it leads somewhere the class does not: here, out of the `+`
+ * loop rather than round it. The language is exactly the class's, NUL added.
+ *
+ * Do not "simplify" this to `[^chars]|\x00` or `[^chars\x00]|\x00`: a choice of
+ * single characters becomes one class again, and NUL is lost with it. The
+ * tests in bindings/node/nul_byte_test.js fail if it is.
+ *
+ * It is not free everywhere. The parse tables do not change, but the lexer
+ * does: on `attribute_name` it changed how text was read in error recovery, and
+ * a 3 KB file that already failed to parse went from 0.3 s to not finishing,
+ * while every file that parsed stayed the same. Check a new use against files
+ * that fail as well as files that parse; see LIMITATIONS.md.
+ *
+ * @param {string} chars the class's characters, as written between `[^` and `]`
+ * @param {'+'|'*'} [quantifier]
+ * @returns {RegExp}
+ */
+function anyBut(chars, quantifier = '+') {
+  return new RegExp(`([^${chars}\\x00]+|\\x00)${quantifier}`);
+}
+
+/**
+ * The body of a `/* … *\/` comment after its `/*`, up to the `*` before the
+ * closing `/`: `/[^*]*\*+([^/*][^*]*\*+)*\/`, with NUL bytes allowed, as for
+ * `anyBut`. The `[^/*]` that follows a run of stars is a single character, so
+ * it is split into its NUL and non-NUL cases, each with its own copy of the
+ * run after it, which keeps NUL on a transition of its own.
+ *
+ * @returns {RegExp}
+ */
+function blockCommentBody() {
+  const run = anyBut('*', '*').source;
+  return new RegExp(`${run}\\*+(([^/*\\x00]${run}|\\x00${run})\\*+)*`);
+}
+
 module.exports = grammar({
   name: 'cfscript',
 
@@ -1699,17 +1743,17 @@ module.exports = grammar({
 
     // tree-sitter/tree-sitter#1156: named token() regexp rules so string fragments appear in the CST.
     //
-    unescaped_double_string_fragment: (_) => token.immediate(prec(1, /[^"#]+/)),
+    unescaped_double_string_fragment: (_) => token.immediate(prec(1, anyBut('"#'))),
 
     // Pair: single-quoted string fragment.
-    unescaped_single_string_fragment: (_) => token.immediate(prec(1, /[^'#]+/)),
+    unescaped_single_string_fragment: (_) => token.immediate(prec(1, anyBut('\'#'))),
 
     // http://stackoverflow.com/questions/13014947/regex-to-match-a-c-style-multiline-comment/36328890#36328890
     comment: (_) => token(choice(
-      seq('//', /[^\r\n\u2028\u2029]*/),
+      seq('//', anyBut('\\r\\n\\u2028\\u2029', '*')),
       seq(
         '/*',
-        /[^*]*\*+([^/*][^*]*\*+)*/,
+        blockCommentBody(),
         '/',
       ),
     )),
@@ -1733,12 +1777,12 @@ module.exports = grammar({
           '[',
           repeat(choice(
             seq('\\', /./), // escaped character
-            /[^\]\n\\]/, // any character besides ']' or '\n'
+            anyBut('\\]\\n\\\\'), // any characters besides ']', '\', '\n'
           )),
           ']',
         ), // square-bracket-delimited character class
         seq('\\', /./), // escaped character
-        /[^/\\\[\n]/, // any character besides '[', '\', '/', '\n'
+        anyBut('/\\\\\\[\\n'), // any characters besides '[', '\', '/', '\n'
       )),
     )),
 
