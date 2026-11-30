@@ -814,9 +814,9 @@ src = reReplace(src, "\/{2}.*|\/\*[\s\S]*?\*\/", "", "all"); // regex
   (expression_statement
     (assignment_expression
       (identifier)
-      (object_pattern
-        (object_assignment_pattern
-          (shorthand_property_identifier_pattern)
+      (object
+        (cf_pair
+          (property_identifier)
           (string
             (string_fragment))))))
   (expression_statement
@@ -2267,14 +2267,14 @@ var s = {name = "Alice", age = 30};
   (variable_declaration
     (variable_declarator
       name: (identifier)
-      value: (object_pattern
-        (object_assignment_pattern
-          left: (shorthand_property_identifier_pattern)
-          right: (string
+      value: (object
+        (cf_pair
+          key: (property_identifier)
+          value: (string
             (string_fragment)))
-        (object_assignment_pattern
-          left: (shorthand_property_identifier_pattern)
-          right: (number))))))
+        (cf_pair
+          key: (property_identifier)
+          value: (number))))))
 
 ===================================
 equals syntax in array
@@ -3289,7 +3289,7 @@ component( javasettings = { } ) {
   (component
     (component_attribute
       (identifier)
-      (object_pattern))
+      (object))
     (component_body
       (function_declaration
         (access_type)
@@ -3805,9 +3805,9 @@ param numeric x default="0";
           (identifier)
           (identifier))
         (property_identifier))
-      (object_pattern
-        (object_assignment_pattern
-          (shorthand_property_identifier_pattern)
+      (object
+        (cf_pair
+          (property_identifier)
           (string)))))
   (tag_statement
     (identifier)
@@ -5180,7 +5180,7 @@ f({ x.y.z: 1 });
   (expression_statement
     (assignment_expression
       (identifier)
-      (object_pattern
+      (object
         (cf_pair
           (path
             (identifier)
@@ -5191,8 +5191,8 @@ f({ x.y.z: 1 });
             (identifier)
             (identifier))
           (number))
-        (object_assignment_pattern
-          (shorthand_property_identifier_pattern)
+        (cf_pair
+          (property_identifier)
           (number)))))
   (expression_statement
     (assignment_expression
@@ -5207,7 +5207,7 @@ f({ x.y.z: 1 });
   (expression_statement
     (assignment_expression
       (identifier)
-      (object_pattern
+      (object
         (cf_pair
           (string
             (string_fragment))

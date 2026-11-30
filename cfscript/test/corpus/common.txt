@@ -1003,7 +1003,7 @@ component {
             (string_fragment)))
         (statement_block
           (return_statement
-            (object_pattern)))))))
+            (object)))))))
 
 ================================================================================
 common: component metadata attributes

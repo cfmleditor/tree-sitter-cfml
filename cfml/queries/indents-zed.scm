@@ -24,7 +24,6 @@
 (statement_block "}" @end) @indent
 (switch_body "}" @end) @indent
 (object "}" @end) @indent
-(object_pattern "}" @end) @indent
 (named_imports "}" @end) @indent
 (formal_parameters ")" @end) @indent
 (arguments ")" @end) @indent

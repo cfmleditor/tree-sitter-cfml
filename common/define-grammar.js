@@ -204,7 +204,6 @@ module.exports = function defineGrammar(dialect) {
       [$.variable_declaration, $.primary_expression, $._property_name],
       [$.variable_declaration, $.access_type],
       [$.variable_declaration, $.primary_expression],
-      [$.object, $.object_pattern],
       [$.primary_expression, $.pattern],
       [$.assignment_expression, $.pattern],
       [$.primary_expression, $.path],
@@ -216,7 +215,6 @@ module.exports = function defineGrammar(dialect) {
       [$.primary_expression, $.rest_pattern],
       [$.primary_expression, $._for_header],
       [$.array, $.array_pattern],
-      [$.assignment_expression, $.object_assignment_pattern],
       [$.labeled_statement, $._property_name],
       [$.computed_property_name, $.array],
       // `for ( var x = y in z )` — the initializer, an assignment and a binary
@@ -224,28 +222,13 @@ module.exports = function defineGrammar(dialect) {
       [$.assignment_expression, $._initializer, $.binary_expression],
       [$.assignment_expression, $._hash_always_eval],
       [$.method_definition, $.access_type],
-      // `pair` (expression ':' expression) is reachable from `arguments` and
-      // `array`, so `case <expr> :` is ambiguous with the start of a pair.
-      [$.switch_case, $.expression],
-      [$.expression, $.parenthesized_expression],
       [$.function_expression, $.pattern],
-      [$.expression, $.expression_statement],
-      [$.expression, $.arguments],
-      // `throw ( x )` is ambiguous between `arguments` and a parenthesized expression.
-      [$.parenthesized_expression, $.expression, $.arguments],
       [$.parenthesized_expression, $.arguments],
       [$.sequence_expression, $.arguments],
-      [$.expression, $.return_statement],
-      [$.expression, $.throw_statement],
-      [$.expression, $.for_statement],
-      [$.expression, $._cf_tag_expression],
       [$.expression, $.function_expression],
       [$.assignment_expression, $._property_name],
-      [$.object_assignment_pattern, $._property_name],
-      [$.object_assignment_pattern, $.assignment_expression, $._property_name],
 
       [$.call_expression, $._property_name],
-      [$._for_header, $.expression],
       [$.parameter_attribute, $.assignment_expression, $.pattern],
       ...(dialect === 'cfquery' ? [
         [$.cf_output_tag, $.query_comparison_expression],
@@ -838,10 +821,7 @@ module.exports = function defineGrammar(dialect) {
         alias($._close_cf_tag_delim, '>'),
       )),
 
-      _cf_tag_expression: $ => choice(
-        $.expression,
-        $._hash_always_eval,
-      ),
+      _cf_tag_expression: $ => $.expression,
 
       cf_attribute: $ => seq(
         $.cf_attribute_name,
@@ -1018,7 +998,7 @@ module.exports = function defineGrammar(dialect) {
       cf_selfclose_tag: $ => prec.right(4, seq(
         $._cf_open_tag,
         $._start_cf_void_name,
-        optional(repeat($.cf_attribute)),
+        repeat($.cf_attribute),
         $.cf_selfclose_void_tag_end,
       )),
 
@@ -1051,7 +1031,7 @@ module.exports = function defineGrammar(dialect) {
           $.cf_elseif_tag,
           $.cf_else_tag,
         ),
-        optional(repeat($._node)),
+        repeat($._node),
         optional($.cf_if_alt),
       )),
 
@@ -1454,7 +1434,6 @@ module.exports = function defineGrammar(dialect) {
       _expressions: ($) => choice(
         $.expression,
         $.sequence_expression,
-        $._hash_always_eval,
       ),
 
       expression: ($) => choice(
@@ -1469,7 +1448,6 @@ module.exports = function defineGrammar(dialect) {
         $.update_expression,
         $.new_expression,
         $._hash_always_eval,
-        $.object_pattern,
       ),
 
       primary_expression: ($) => choice(
@@ -1509,32 +1487,8 @@ module.exports = function defineGrammar(dialect) {
         '}',
       )),
 
-      object_pattern: ($) => prec('object', seq(
-        '{',
-        commaSep(optional(choice(
-          $.pair_pattern,
-          $.cf_pair,
-          $.rest_pattern,
-          $.object_assignment_pattern,
-          alias(
-            choice($.identifier, $._reserved_identifier),
-            $.shorthand_property_identifier_pattern,
-          ),
-        ))),
-        '}',
-      )),
-
       assignment_pattern: ($) => seq(
         field('left', $.pattern),
-        '=',
-        field('right', $.expression),
-      ),
-
-      object_assignment_pattern: ($) => seq(
-        field('left', choice(
-          alias(choice($._reserved_identifier, $.identifier), $.shorthand_property_identifier_pattern),
-          $._destructuring_pattern,
-        )),
         '=',
         field('right', $.expression),
       ),
@@ -1987,25 +1941,21 @@ module.exports = function defineGrammar(dialect) {
       string: ($) => choice(
         seq(
           '"',
-          choice(
-            repeat(choice(
-              $._hash_always_eval,
-              '""',
-              alias($.unescaped_double_string_fragment, $.string_fragment),
-            )),
-          ),
+          repeat(choice(
+            $._hash_always_eval,
+            '""',
+            alias($.unescaped_double_string_fragment, $.string_fragment),
+          )),
           '"',
         ),
 
         seq(
           '\'',
-          choice(
-            repeat(choice(
-              alias($.unescaped_single_string_fragment, $.string_fragment),
-              $._hash_always_eval,
-              '\'\'',
-            )),
-          ),
+          repeat(choice(
+            alias($.unescaped_single_string_fragment, $.string_fragment),
+            $._hash_always_eval,
+            '\'\'',
+          )),
           '\'',
         ),
       ),
@@ -2018,7 +1968,7 @@ module.exports = function defineGrammar(dialect) {
       unescaped_single_string_fragment: (_) => token.immediate(prec(1, /[^'#]+/)),
 
       // http://stackoverflow.com/questions/13014947/regex-to-match-a-c-style-multiline-comment/36328890#36328890
-      comment: (_) => choice(
+      comment: (_) => token(choice(
         seq('//', /[^\r\n\u2028\u2029]*/),
         ...(dialect === 'cfquery' ? [
           seq('--', /[^\r\n\u2028\u2029]*/),
@@ -2028,13 +1978,7 @@ module.exports = function defineGrammar(dialect) {
           /[^*]*\*+([^/*][^*]*\*+)*/,
           '/',
         ),
-      ),
-
-      template_substitution: ($) => seq(
-        '${',
-        $._expressions,
-        '}',
-      ),
+      )),
 
       regex: ($) => seq(
         '/',
@@ -2142,7 +2086,7 @@ module.exports = function defineGrammar(dialect) {
 
       arguments: ($) => seq(
         '(',
-        commaSep(optional(choice($.expression, $.pair, $._hash_always_eval, $.spread_element))),
+        commaSep(optional(choice($.expression, $.pair, $.spread_element))),
         ')',
       ),
 
@@ -2171,13 +2115,6 @@ module.exports = function defineGrammar(dialect) {
         )),
         field('arguments', $.arguments),
       )),
-
-      field_definition: ($) => seq(
-        repeat(field('decorator', $.decorator)),
-        optional($._kw_static),
-        field('property', $._property_name),
-        optional($._initializer),
-      ),
 
       formal_parameters: ($) => seq(
         '(',
@@ -2225,12 +2162,6 @@ module.exports = function defineGrammar(dialect) {
       cf_pair: ($) => choice(
         seq(field('key', $._property_name), '=', field('value', $.expression)),
         prec.dynamic(-1, seq(field('key', $.path), '=', field('value', $.expression))),
-      ),
-
-      pair_pattern: ($) => seq(
-        field('key', $._property_name),
-        ':',
-        field('value', choice($.pattern, $.assignment_pattern)),
       ),
 
       _property_name: ($) => choice(

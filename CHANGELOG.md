@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.26.46]
+
+### cfml, cfquery & cfscript
+- **Parse-table state reduction and GLR conflict cleanup:**
+  - Wrapped `comment` in `token(...)` in `common/define-grammar.js` (matching `cfscript`), removing `comment` as a non-terminal extra from every large state in `cfml` and `cfquery`.
+  - Removed `object_pattern`, `object_assignment_pattern`, `pair_pattern`, and their four GLR conflicts from `common/define-grammar.js` and `cfscript/grammar.js`. `_destructuring_pattern` does not include `object_pattern`, and `object` already covers both `pair` (`:`) and `cf_pair` (`=`), so `{}` and `{ a = 1 }` now parse consistently as `(object)` / `(cf_pair)` without forking GLR on every struct literal. Updated `.scm` queries, corpus expectations, and `bindings/node/ranges_test.js` accordingly.
+  - Deduplicated `$._hash_always_eval` from `_expressions`, `arguments`, and `_cf_tag_expression` (already reachable via `$.expression`), allowing 9–10 unnecessary declared conflicts to be pruned across all three grammars.
+  - Removed dead rules (`field_definition`, unreachable `template_substitution` in `common`, `_hash` in `cfscript`), duplicate `[$.tag_statement, $.expression]` conflict, redundant `optional(repeat(...))` / `choice(repeat(...))` wrappers, and the unused `regex_pattern` external token from `cfscript`.
+
+  Parse-table impact vs `v0.26.45`:
+  - `cfml`: `STATE_COUNT` 5,025 → 4,507 (−10.3%), large states 2,397 → 2,003 (−16.4%), `parser.c` 10.7 MB → 9.0 MB (−16.0%), large-table GLR cells −79.9%.
+  - `cfquery`: `STATE_COUNT` 3,899 → 3,403 (−12.7%), large states 2,426 → 2,006 (−17.3%), `parser.c` 10.0 MB → 8.4 MB (−16.3%), large-table GLR cells −78.0%.
+  - `cfscript`: `STATE_COUNT` 5,215 → 4,710 (−9.7%), large states 3,389 → 3,074 (−9.3%), `parser.c` 15.0 MB → 13.5 MB (−10.0%), large-table GLR cells −54.7%.
+
+  Measured on `tassweb` (`packages` + `webroot`, 175.6 MB): `cfml` −16.7% wall time (+20.1% throughput), `cfquery` −20.6% wall time (+26.0% throughput), `cfscript` −1.1% (within noise), with zero regressions across the 14,974-file public corpus (283 errors across 78 files).
+
 ## [0.26.45]
 
 ### cfscript

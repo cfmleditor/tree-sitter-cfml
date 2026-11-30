@@ -50,10 +50,6 @@
         "named": true
       },
       {
-        "type": "object_pattern",
-        "named": true
-      },
-      {
         "type": "primary_expression",
         "named": true
       },
@@ -1878,12 +1874,6 @@
     }
   },
   {
-    "type": "comment",
-    "named": true,
-    "extra": true,
-    "fields": {}
-  },
-  {
     "type": "computed_property_name",
     "named": true,
     "fields": {},
@@ -2871,67 +2861,6 @@
     }
   },
   {
-    "type": "object_assignment_pattern",
-    "named": true,
-    "fields": {
-      "left": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "array_pattern",
-            "named": true
-          },
-          {
-            "type": "shorthand_property_identifier_pattern",
-            "named": true
-          }
-        ]
-      },
-      "right": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "expression",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "object_pattern",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": false,
-      "types": [
-        {
-          "type": "cf_pair",
-          "named": true
-        },
-        {
-          "type": "object_assignment_pattern",
-          "named": true
-        },
-        {
-          "type": "pair_pattern",
-          "named": true
-        },
-        {
-          "type": "rest_pattern",
-          "named": true
-        },
-        {
-          "type": "shorthand_property_identifier_pattern",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
     "type": "ordered_struct",
     "named": true,
     "fields": {}
@@ -2984,60 +2913,6 @@
         "types": [
           {
             "type": "expression",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "pair_pattern",
-    "named": true,
-    "fields": {
-      "key": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "computed_property_name",
-            "named": true
-          },
-          {
-            "type": "hash_empty",
-            "named": true
-          },
-          {
-            "type": "hash_expression",
-            "named": true
-          },
-          {
-            "type": "null",
-            "named": true
-          },
-          {
-            "type": "number",
-            "named": true
-          },
-          {
-            "type": "property_identifier",
-            "named": true
-          },
-          {
-            "type": "string",
-            "named": true
-          }
-        ]
-      },
-      "value": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "assignment_pattern",
-            "named": true
-          },
-          {
-            "type": "pattern",
             "named": true
           }
         ]
@@ -5681,14 +5556,6 @@
     "named": false
   },
   {
-    "type": "/*",
-    "named": false
-  },
-  {
-    "type": "//",
-    "named": false
-  },
-  {
     "type": "/=",
     "named": false
   },
@@ -5860,6 +5727,11 @@
   {
     "type": "cf_tag_name",
     "named": true
+  },
+  {
+    "type": "comment",
+    "named": true,
+    "extra": true
   },
   {
     "type": "component",
@@ -6143,10 +6015,6 @@
   },
   {
     "type": "shorthand_property_identifier",
-    "named": true
-  },
-  {
-    "type": "shorthand_property_identifier_pattern",
     "named": true
   },
   {

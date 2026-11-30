@@ -32,8 +32,6 @@ module.exports = grammar({
     $._ternary_qmark,
     $._elvis_operator,
     $.logical_or,
-    // Scanner tracks string/template context so HTML comments are not parsed inside them.
-    $.regex_pattern,
     // The SQL of `queryExecute( "…" )` and `queryExecute( '…' )`. One token per
     // quote, so each scan knows which quote closes it; both are `query_text`
     // in the tree. The scanner's enum must list them in this same position.
@@ -162,7 +160,6 @@ module.exports = grammar({
     // the benchmark puts the cost inside the noise floor, with the two
     // untouched grammars spanning more than the subject moved (#98).
     [$.expression, $.function_listener_expression],
-    [$.object, $.object_pattern],
     [$.primary_expression, $.pattern],
     [$.assignment_expression, $.pattern],
     [$.function_expression, $.function_declaration],
@@ -186,7 +183,6 @@ module.exports = grammar({
     [$.primary_expression, $.rest_pattern],
     [$.primary_expression, $._for_header],
     [$.array, $.array_pattern],
-    [$.assignment_expression, $.object_assignment_pattern],
     [$.labeled_statement, $._property_name],
     // `f() :` — a call is a complete `primary_expression`, and it is also the
     // target of a function listener, so the parser cannot decide whether to
@@ -206,9 +202,6 @@ module.exports = grammar({
     // against the two untouched grammars.
     [$.variable_declarator, $._augmented_assignment_lhs],
     [$.method_definition, $.access_type],
-    // `pair` (expression ':' expression) is reachable from `arguments` and
-    // `array`, so `case <expr> :` is ambiguous with the start of a pair.
-    [$.switch_case, $.expression],
     [$.primary_expression, $.new_expression],
     [$.primary_expression, $.query_tag],
     [$.new_expression, $.pattern],
@@ -219,20 +212,8 @@ module.exports = grammar({
     [$.primary_expression, $.query_expression],
     [$._property_name, $.primary_expression, $.query_expression],
     [$.arguments, $.parenthesized_expression],
-    [$.expression, $.parenthesized_expression],
-    [$.expression, $.expression_statement],
-
-    [$.expression, $.arguments],
-    [$.expression, $.return_statement],
-    [$.expression, $.throw_statement],
     [$.assignment_expression, $._property_name],
-    [$.object_assignment_pattern, $._property_name],
-    [$.object_assignment_pattern, $.assignment_expression, $._property_name],
     [$.call_expression, $._property_name],
-    [$._for_header, $.expression],
-    [$.expression, $.for_statement],
-    [$.parenthesized_expression, $.expression, $.arguments],
-    [$.expression, $.template_substitution],
 
     // `component (` is ambiguous: the parenthesised attribute list of a
     // `component` declaration, or a call of the reserved identifier
@@ -257,7 +238,6 @@ module.exports = grammar({
     [$.component, $.primary_expression, $._property_name],
     [$.primary_expression, $.tag_statement],
     [$.expression, $.tag_statement],
-    [$.tag_statement, $.expression],
     [$.program, $.statement],
     // The heart of it: at `f( a •= ` the parser cannot tell a tag-call
     // attribute from an ordinary named argument. It only finds out on reaching
@@ -826,7 +806,6 @@ module.exports = grammar({
     _expressions: ($) => choice(
       $.expression,
       $.sequence_expression,
-      $._hash_always_eval,
     ),
 
     expression: ($) => choice(
@@ -842,7 +821,6 @@ module.exports = grammar({
       $.new_expression,
       $.function_listener_expression,
       $._hash_always_eval,
-      $.object_pattern,
       $.query_expression,
     ),
 
@@ -908,32 +886,8 @@ module.exports = grammar({
       '}',
     )),
 
-    object_pattern: ($) => prec('object', seq(
-      '{',
-      commaSep(optional(choice(
-        $.pair_pattern,
-        $.cf_pair,
-        $.rest_pattern,
-        $.object_assignment_pattern,
-        alias(
-          choice($.identifier, $._reserved_identifier),
-          $.shorthand_property_identifier_pattern,
-        ),
-      ))),
-      '}',
-    )),
-
     assignment_pattern: ($) => seq(
       field('left', $.pattern),
-      '=',
-      field('right', $.expression),
-    ),
-
-    object_assignment_pattern: ($) => seq(
-      field('left', choice(
-        alias(choice($._reserved_identifier, $.identifier), $.shorthand_property_identifier_pattern),
-        $._destructuring_pattern,
-      )),
       '=',
       field('right', $.expression),
     ),
@@ -1674,25 +1628,21 @@ module.exports = grammar({
     string: ($) => choice(
       seq(
         '"',
-        choice(
-          repeat(choice(
-            $._hash_always_eval,
-            '""',
-            alias($.unescaped_double_string_fragment, $.string_fragment),
-          )),
-        ),
+        repeat(choice(
+          $._hash_always_eval,
+          '""',
+          alias($.unescaped_double_string_fragment, $.string_fragment),
+        )),
         '"',
       ),
 
       seq(
         '\'',
-        choice(
-          repeat(choice(
-            alias($.unescaped_single_string_fragment, $.string_fragment),
-            $._hash_always_eval,
-            '\'\'',
-          )),
-        ),
+        repeat(choice(
+          alias($.unescaped_single_string_fragment, $.string_fragment),
+          $._hash_always_eval,
+          '\'\'',
+        )),
         '\'',
       ),
     ),
@@ -1835,7 +1785,7 @@ module.exports = grammar({
 
     arguments: ($) => seq(
       '(',
-      commaSep(optional(choice($.expression, $.pair, $._hash_always_eval, $.spread_element))),
+      commaSep(optional(choice($.expression, $.pair, $.spread_element))),
       ')',
     ),
 
@@ -2006,13 +1956,6 @@ module.exports = grammar({
       $._semicolon,
     ),
 
-    field_definition: ($) => seq(
-      repeat(field('decorator', $.decorator)),
-      optional($._kw_static),
-      field('property', $._property_name),
-      optional($._initializer),
-    ),
-
     // Lucee, ACF and BoxLang all treat a NEWLINE between parameters as a soft
     // separator, so the comma may simply be missing. TestBox's `BaseSpec.cfc`
     // `createMock` relies on it, and mixes the two — three commas, then one
@@ -2072,12 +2015,6 @@ module.exports = grammar({
       prec.dynamic(-1, seq(field('key', $.path), '=', field('value', $.expression))),
     ),
 
-    pair_pattern: ($) => seq(
-      field('key', $._property_name),
-      ':',
-      field('value', choice($.pattern, $.assignment_pattern)),
-    ),
-
     _property_name: ($) => choice(
       alias(
         choice($.identifier, $._reserved_identifier),
@@ -2095,8 +2032,6 @@ module.exports = grammar({
       $.hash_expression,
       $.hash_empty,
     ),
-
-    _hash: ($) => '#',
 
     hash_expression: ($) => seq(
       '#',

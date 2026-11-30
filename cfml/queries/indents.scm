@@ -40,8 +40,6 @@
 (switch_body "}" @dedent)
 (object "{" @indent)
 (object "}" @dedent)
-(object_pattern "{" @indent)
-(object_pattern "}" @dedent)
 (named_imports "{" @indent)
 (named_imports "}" @dedent)
 (formal_parameters "(" @indent)

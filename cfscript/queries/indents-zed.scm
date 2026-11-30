@@ -5,7 +5,6 @@
 (component_body "}" @end) @indent
 (switch_body "}" @end) @indent
 (object "}" @end) @indent
-(object_pattern "}" @end) @indent
 (named_imports "}" @end) @indent
 
 ; Parentheses
