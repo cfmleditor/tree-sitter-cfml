@@ -1888,3 +1888,40 @@ SELECT a <cfquery name="q">SELECT 1</cfquery>
 ---
 
 (program)
+
+================================================================================
+cfoutput in query body
+================================================================================
+
+SELECT a FROM t <cfoutput>WHERE x = #y#</cfoutput>
+
+--------------------------------------------------------------------------------
+
+(program
+  (query_keyword)
+  (query_identifier)
+  (query_keyword)
+  (query_identifier)
+  (cf_output_tag
+    (query_keyword)
+    (query_assignment_expression
+      (query_identifier)
+      (hash_expression
+        (identifier)))))
+
+================================================================================
+cfreturn in query body
+================================================================================
+
+SELECT a FROM t <cfreturn x>
+
+--------------------------------------------------------------------------------
+
+(program
+  (query_keyword)
+  (query_identifier)
+  (query_keyword)
+  (query_identifier)
+  (cf_return_tag
+    (identifier)
+    (cf_selfclose_void_tag_end)))

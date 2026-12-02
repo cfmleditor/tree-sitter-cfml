@@ -1,12 +1,17 @@
 #include "../../common/scanner.h"
 
+// Must match the number of `externals` in the cfquery grammar (23 in
+// common/define-grammar.js). Fails the build if a token is added to or removed
+// from the cfquery block of TokenType without updating the grammar.
+_Static_assert(CFQUERY_EXTERNAL_COUNT == 23, "cfquery external token count changed");
+
 void *tree_sitter_cfquery_external_scanner_create() {
     Scanner *scanner = (Scanner *)ts_calloc(1, sizeof(Scanner));
     return scanner;
 }
 
 bool tree_sitter_cfquery_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
-    if (!external_scanner_scan(payload, lexer, valid_symbols, CF_OUTPUT_START_TAG_NAME + 1, true)) {
+    if (!external_scanner_scan(payload, lexer, valid_symbols, CFQUERY_EXTERNAL_COUNT, true)) {
         return false;
     }
     // The shared scanner also yields tokens for tags this dialect's grammar does
@@ -15,7 +20,7 @@ bool tree_sitter_cfquery_external_scanner_scan(void *payload, TSLexer *lexer, co
     // That holds because ts_parser__lex deserializes the scanner before every
     // external scan and serializes only after one that found a token. Scanner state
     // kept outside serialize/deserialize would not be rolled back, so do not add any.
-    return lexer->result_symbol <= CF_OUTPUT_START_TAG_NAME;
+    return lexer->result_symbol < CFQUERY_EXTERNAL_COUNT;
 }
 
 unsigned tree_sitter_cfquery_external_scanner_serialize(void *payload, char *buffer) {
