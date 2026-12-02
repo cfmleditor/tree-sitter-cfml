@@ -12,6 +12,9 @@ bool tree_sitter_cfquery_external_scanner_scan(void *payload, TSLexer *lexer, co
     // The shared scanner also yields tokens for tags this dialect's grammar does
     // not declare (`<cfscript>`, `<cfquery>`, ...). Refusing them is safe: the
     // runtime discards the scan's tag-stack changes when no token is returned (#187).
+    // That holds because ts_parser__lex deserializes the scanner before every
+    // external scan and serializes only after one that found a token. Scanner state
+    // kept outside serialize/deserialize would not be rolled back, so do not add any.
     return lexer->result_symbol <= CF_OUTPUT_START_TAG_NAME;
 }
 
