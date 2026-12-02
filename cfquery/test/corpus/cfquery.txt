@@ -1843,3 +1843,48 @@ SELECT * FROM t WHERE a IS NOT NULL AND b = TRUE AND c = FALSE
   (query_assignment_expression
     (query_identifier)
     (query_identifier)))
+
+===================================
+cfscript in query body (#187)
+:error
+===================================
+SELECT a <cfscript>x = 1;</cfscript>
+---
+
+(program)
+
+===================================
+unclosed cfscript in query body (#187)
+:error
+===================================
+SELECT a <cfscript>
+---
+
+(program)
+
+===================================
+cfsavecontent in query body (#187)
+:error
+===================================
+SELECT a <cfsavecontent variable="v">x</cfsavecontent>
+---
+
+(program)
+
+===================================
+cffunction in query body (#187)
+:error
+===================================
+SELECT a <cffunction name="f">
+---
+
+(program)
+
+===================================
+nested cfquery in query body (#187)
+:error
+===================================
+SELECT a <cfquery name="q">SELECT 1</cfquery>
+---
+
+(program)
