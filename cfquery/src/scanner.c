@@ -6,7 +6,13 @@ void *tree_sitter_cfquery_external_scanner_create() {
 }
 
 bool tree_sitter_cfquery_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
-    return external_scanner_scan(payload, lexer, valid_symbols, CF_ELSE_TAG_NAME + 1, true);
+    if (!external_scanner_scan(payload, lexer, valid_symbols, CF_OUTPUT_START_TAG_NAME + 1, true)) {
+        return false;
+    }
+    // The shared scanner also yields tokens for tags this dialect's grammar does
+    // not declare (`<cfscript>`, `<cfquery>`, ...). Refusing them is safe: the
+    // runtime discards the scan's tag-stack changes when no token is returned (#187).
+    return lexer->result_symbol <= CF_OUTPUT_START_TAG_NAME;
 }
 
 unsigned tree_sitter_cfquery_external_scanner_serialize(void *payload, char *buffer) {

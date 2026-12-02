@@ -8,6 +8,7 @@
     "cfml/cfif_supplies_close_delimiter.cfm": "fail",
     "cfml/cfif_supplies_tag_opening.cfm": "fail",
     "cfml/cfimport_prefix_hash_attribute.cfm": "pass",
+    "cfml/cfinput_run_unclosed.cfm": "pass",
     "cfml/cfquery_hash_params.cfm": "pass",
     "cfml/cfsetting_void.cfc": "pass",
     "cfml/cftimer_with_body.cfm": "pass",
