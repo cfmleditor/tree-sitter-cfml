@@ -76,6 +76,11 @@ enum TokenType {
     SCANNER_SYMBOL_COUNT
 };
 
+// The cfquery grammar declares only the externals up to and including
+// CF_OUTPUT_START_TAG_NAME, in enum order. The cfquery scanner uses this both as
+// the `valid_symbols` count and as the ceiling on the tokens it may return.
+#define CFQUERY_EXTERNAL_COUNT (CF_OUTPUT_START_TAG_NAME + 1)
+
 // Room for the prefixes a template declares with `<cfimport prefix="…">`, each
 // stored as a length byte and its upper-cased name. tassweb's busiest pages
 // import two or three (`control`, `container`, `content`), so this is several

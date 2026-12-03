@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### cfml
+- `<cfinput>` is now a void tag. Unclosed `<cfinput>` tags used to nest, and about 60 of them overflowed the scanner's serialized tag stack, turning the whole document into one ERROR when a `<cftextarea>`, `<cfloop>` or `<cfselect>` followed (#186). An explicit `</cfinput>` is now a stray end tag (an error): `<cfinput>` never takes one, and no file in the corpus writes it.
+- Fourteen more tags the CFML docs define without an end tag are void, for the same reason: `<cfadmin>`, `<cfdbinfo>`, `<cfapplication>`, `<cfregistry>`, `<cfobjectcache>`, `<cfassociate>`, `<cfldap>`, `<cfsearch>`, `<cfcollection>`, `<cfloginuser>`, `<cffeed>`, `<cfinsert>`, `<cfupdate>` and `<cfslider>`. A long run of any of them used to nest and overflow the tag stack. They now parse as siblings. Corpus errors 283 → 282; no file got worse.
+
+### cfquery
+- The scanner no longer returns external tokens above `CF_OUTPUT_START_TAG_NAME`, which the cfquery grammar does not declare. `<cfscript>`, `<cfquery>`, `<cffunction>`, `<cfsavecontent>`, `<cfxml>` and `<cfcomponent>` in a query body used to index past the external symbol map and abort assertion-enabled runtimes (#187). The scanner's `valid_symbols` count also now covers `_start_cf_return_name` and `_start_cf_output_name`.
+
 ## [0.26.46]
 
 ### cfml, cfquery & cfscript

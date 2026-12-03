@@ -355,6 +355,17 @@ static const char CF_VOID_TAGS[][TAG_NAME_FIELD] = {
     "PDFFORMPARAM", "PDFSUBFORM", "MAILPARAM", "GRIDROW", "GRIDUPDATE", "IMAGE",
     "TREEITEM", "MENUITEM", "MAPLOCATION", "PRESENTERITEM", "IMPORT", "TRACE",
     "GRIDCOLUMN", "OBJECT",
+    // `<cfinput>` has no end tag. Left paired, each unclosed one nested and cost
+    // its name on the serialized stack, so ~60 of them (#186) overflowed it.
+    "INPUT",
+    // Tags the CFML docs define without an end tag. Each of the first twelve is
+    // opened in real code (corpus + tassweb) and never closed. Unclosed, they nest
+    // exactly as `<cfinput>` did (#186), so a long run of them fills the
+    // serialized tag stack the same way. `SLIDER` and `UPDATE` have no corpus
+    // occurrence; they follow the docs.
+    "ADMIN", "DBINFO", "APPLICATION", "REGISTRY", "OBJECTCACHE", "ASSOCIATE",
+    "LDAP", "SEARCH", "COLLECTION", "LOGINUSER", "FEED", "INSERT",
+    "UPDATE", "SLIDER",
     // `<cfsetting>` never has a body — `</cfsetting>` does not appear once in
     // the 12,549-file corpus — but it was treated as a paired tag, so one
     // `<cfsetting showdebugoutput="false">` swallowed the rest of the template.
