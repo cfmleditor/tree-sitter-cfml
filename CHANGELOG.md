@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.26.47]
 
 ### cfml
 - `<cfinput>` is now a void tag. Unclosed `<cfinput>` tags used to nest, and about 60 of them overflowed the scanner's serialized tag stack, turning the whole document into one ERROR when a `<cftextarea>`, `<cfloop>` or `<cfselect>` followed (#186). An explicit `</cfinput>` is now a stray end tag (an error): `<cfinput>` never takes one, and no file in the corpus writes it.

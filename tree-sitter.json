@@ -30,7 +30,7 @@
     }
   ],
   "metadata": {
-    "version": "0.26.46",
+    "version": "0.26.47",
     "license": "MIT",
     "description": "CFML grammar for tree-sitter",
     "authors": [
