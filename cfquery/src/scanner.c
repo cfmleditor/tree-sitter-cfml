@@ -3,7 +3,9 @@
 // Must match the number of `externals` in the cfquery grammar (23 in
 // common/define-grammar.js). Fails the build if a token is added to or removed
 // from the cfquery block of TokenType without updating the grammar.
-_Static_assert(CFQUERY_EXTERNAL_COUNT == 23, "cfquery external token count changed");
+// Uses a C89-portable typedef check because MSVC under node-gyp compiles C
+// without /std:c11 (where _Static_assert is unavailable).
+typedef char cfquery_external_count_assert[(CFQUERY_EXTERNAL_COUNT == 23) ? 1 : -1];
 
 void *tree_sitter_cfquery_external_scanner_create() {
     Scanner *scanner = (Scanner *)ts_calloc(1, sizeof(Scanner));
